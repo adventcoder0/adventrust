@@ -2,7 +2,10 @@ use anyhow::{Context, Result};
 use aoc_lib::SolutionRegistry;
 use clap::{Parser, Subcommand};
 use colored::*;
-use std::process::Command;
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 #[derive(Parser)]
 #[command(name = "aoc")]
@@ -55,9 +58,11 @@ fn main() -> Result<()> {
 
 fn run_solution(year: u16, day: u8) -> Result<()> {
     if !(2015..=2099).contains(&year) {
-        anyhow::bail!("Year must be between 2015 and 2099 (Advent of Code years)");
+        anyhow::bail!(
+            "Year must be between 2015 and 2099 (Advent of Code years)"
+        );
     }
-    
+
     // ToDo: hardcoded: Starting 2025, AoC is now only 12 days
     //       intentionally leaving range of 1 to 25 so we can still use code for previous years
     //     **  In future, I'll figure out a way to create a dynamic variable
@@ -124,9 +129,11 @@ fn list_solutions(year_filter: Option<u16>) -> Result<()> {
 
 fn download_input(year: u16, day: u8) -> Result<()> {
     if !(2015..=2099).contains(&year) {
-        anyhow::bail!("Year must be between 2015 and 2099 (Advent of Code years)");
+        anyhow::bail!(
+            "Year must be between 2015 and 2099 (Advent of Code years)"
+        );
     }
-    
+
     // ToDo: hardcoded: Starting 2025, AoC is now only 12 days
     //       intentionally leaving range of 1 to 25 so we can still use code for previous years
     //     **  In future, I'll figure out a way to create a dynamic variable
@@ -137,8 +144,7 @@ fn download_input(year: u16, day: u8) -> Result<()> {
 
     println!(
         "{}",
-        format!("Downloading input for {} day {}", year, day)
-            .bright_cyan()
+        format!("Downloading input for {} day {}", year, day).bright_cyan()
     );
 
     let content = aoc_lib::utils::ensure_input(year, day)?;
@@ -149,23 +155,55 @@ fn download_input(year: u16, day: u8) -> Result<()> {
     Ok(())
 }
 
+fn find_workspace_root(start: &Path) -> anyhow::Result<PathBuf> {
+    for dir in start.ancestors() {
+        let manifest = dir.join("Cargo.toml");
+
+        if let Ok(contents) = std::fs::read_to_string(&manifest) {
+            if contents.lines().any(|line| line.trim() == "[workspace]") {
+                return Ok(dir.to_path_buf());
+            }
+        }
+    }
+
+    anyhow::bail!("Could not find workspace root above {}", start.display())
+}
 
 fn download_page(year: u16, day: u8) -> anyhow::Result<()> {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let repo_root = find_workspace_root(crate_dir)?;
+
+    let output_dir = repo_root
+        .join("problems")
+        .join(format!("year{year}"))
+        .join(format!("day{day}"));
+
+    if output_dir.exists() {
+        std::fs::remove_dir_all(&output_dir)?;
+    }
+    std::fs::create_dir_all(&output_dir)?;
+
     let url = format!("https://adventofcode.com/{year}/day/{day}");
+    let session = std::env::var("AOC_SESSION")?;
+    let user_agent = std::env::var("AOC_USER_AGENT")?;
 
     let status = Command::new("wget")
         .args([
-            "-E", "-H", "-k", "-K", "-p", "-nd",
+            "-E",
+            "-H",
+            "-k",
+            "-K",
+            "-p",
+            "-nd",
             "--wait=2",
             "--user-agent",
-            &std::env::var("AOC_USER_AGENT")?,
+            &user_agent,
             "--header",
-            &format!(
-                "Cookie: session={}",
-                std::env::var("AOC_SESSION")?
-            ),
-            &url,
+            &format!("Cookie: session={session}"),
+            "-P",
         ])
+        .arg(&output_dir)
+        .arg(&url)
         .status()?;
 
     anyhow::ensure!(status.success(), "wget failed with status {status}");
