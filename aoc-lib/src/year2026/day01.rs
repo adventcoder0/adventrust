@@ -118,9 +118,7 @@ fn populate_num_map(input: &str) -> (HashMap<i32, i32>,i32) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn part1_returns_expected_answer_for_example() {
-        let input = "57
+    const TEST_DATA: &str = "57
 57
 55
 57
@@ -142,6 +140,10 @@ mod tests {
 43
 76
 ";
+
+    #[test]
+    fn part1_returns_expected_answer_for_example() {
+        let input = TEST_DATA;
         let answer = solve_part1(input).unwrap();
 
         assert_eq!(answer.to_string(), "186276");
@@ -149,28 +151,7 @@ mod tests {
 
     #[test]
     fn part2_returns_expected_answer_for_example() {
-        let input = "57
-57
-55
-57
-76
-78
-57
-45
-43
-78
-43
-76
-43
-78
-57
-45
-57
-76
-43
-43
-76
-";
+        let input = TEST_DATA;
         let answer = solve_part2(input).unwrap();
 
         assert_eq!(answer.to_string(), "193050");

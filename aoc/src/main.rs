@@ -2,6 +2,7 @@ use anyhow::{Context, Result};
 use aoc_lib::SolutionRegistry;
 use clap::{Parser, Subcommand};
 use colored::*;
+use std::process::Command;
 
 #[derive(Parser)]
 #[command(name = "aoc")]
@@ -32,6 +33,13 @@ enum Commands {
         /// Day (1-25)
         day: u8,
     },
+    /// Download input for a specific day (requires AOC_SESSION env var)
+    DownloadPage {
+        /// Year (e.g., 2024)
+        year: u16,
+        /// Day (1-25)
+        day: u8,
+    },
 }
 
 fn main() -> Result<()> {
@@ -41,6 +49,7 @@ fn main() -> Result<()> {
         Commands::Run { year, day } => run_solution(year, day),
         Commands::List { year } => list_solutions(year),
         Commands::Download { year, day } => download_input(year, day),
+        Commands::DownloadPage { year, day } => download_page(year, day),
     }
 }
 
@@ -137,5 +146,28 @@ fn download_input(year: u16, day: u8) -> Result<()> {
 
     println!("Downloaded {} lines", lines);
 
+    Ok(())
+}
+
+
+fn download_page(year: u16, day: u8) -> anyhow::Result<()> {
+    let url = format!("https://adventofcode.com/{year}/day/{day}");
+
+    let status = Command::new("wget")
+        .args([
+            "-E", "-H", "-k", "-K", "-p", "-nd",
+            "--wait=2",
+            "--user-agent",
+            &std::env::var("AOC_USER_AGENT")?,
+            "--header",
+            &format!(
+                "Cookie: session={}",
+                std::env::var("AOC_SESSION")?
+            ),
+            &url,
+        ])
+        .status()?;
+
+    anyhow::ensure!(status.success(), "wget failed with status {status}");
     Ok(())
 }
