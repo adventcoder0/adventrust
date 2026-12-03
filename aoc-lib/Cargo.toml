@@ -9,6 +9,8 @@ rust-version.workspace = true
 anyhow.workspace = true
 reqwest.workspace = true
 colored.workspace = true
+md5 = "0.8.1"
+hex = "0.4.3"
 
 # Optional: Uncomment these as needed for your solutions
 # regex.workspace = true
